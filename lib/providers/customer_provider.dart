@@ -47,10 +47,13 @@ class CustomerProvider extends ChangeNotifier {
     switch (_sort) {
       case CustomerSort.name:
         result.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
       case CustomerSort.dueHighToLow:
         result.sort((a, b) => b.balance.abs().compareTo(a.balance.abs()));
+        break;
       case CustomerSort.newest:
         result.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        break;
     }
 
     return result;

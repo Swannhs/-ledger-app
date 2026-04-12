@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/ledger_party_type.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/customer_provider.dart';
+import '../providers/supplier_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
+import '../utils/formatters.dart';
 
 class AddTransactionScreen extends StatefulWidget {
-  final String customerId;
+  final String partyId;
+  final LedgerPartyType partyType;
   final bool initialIsGiven;
 
   const AddTransactionScreen({
     super.key,
-    required this.customerId,
+    required this.partyId,
+    required this.partyType,
     this.initialIsGiven = true,
   });
 
@@ -67,7 +72,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final amount = double.parse(_amountController.text.replaceAll(',', ''));
 
     await context.read<TransactionProvider>().addTransaction(
-          customerId: widget.customerId,
+          partyId: widget.partyId,
+          partyType: widget.partyType,
           amount: amount,
           isGiven: _isGiven,
           note: _noteController.text.trim().isEmpty
@@ -76,16 +82,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           date: _selectedDate,
         );
 
-    context.read<CustomerProvider>().loadCustomers();
+    if (!mounted) return;
+    if (widget.partyType == LedgerPartyType.customer) {
+      context.read<CustomerProvider>().loadCustomers();
+    } else {
+      context.read<SupplierProvider>().loadSuppliers();
+    }
 
-    if (mounted) Navigator.pop(context);
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final customer =
-        context.read<CustomerProvider>().getCustomer(widget.customerId);
-    final customerName = customer?.name ?? '';
+    final partyName = widget.partyType == LedgerPartyType.customer
+        ? context.read<CustomerProvider>().getCustomer(widget.partyId)?.name ?? ''
+        : context.read<SupplierProvider>().getSupplier(widget.partyId)?.name ?? '';
+    final partyLabel = widget.partyType == LedgerPartyType.customer
+        ? Strings.customerName
+        : Strings.supplierName;
 
     return Scaffold(
       appBar: AppBar(
@@ -98,26 +112,69 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Customer Name Banner ──────────────────────────────────
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: AppTheme.primary.withValues(alpha: 0.2)),
+                  color: AppTheme.card,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.border),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.person, color: AppTheme.primary),
-                    const SizedBox(width: 10),
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.person, color: AppTheme.primary),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                partyName,
+                                style: GoogleFonts.notoSansBengali(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.primaryDark,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                partyLabel,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
                     Text(
-                      customerName,
+                      'পরিমাণ',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _amountController.text.trim().isEmpty
+                          ? '৳ 0'
+                          : formatTaka(
+                              double.tryParse(
+                                    _amountController.text.replaceAll(',', ''),
+                                  ) ??
+                                  0,
+                            ),
                       style: GoogleFonts.notoSansBengali(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.primaryDark,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
                       ),
                     ),
                   ],
@@ -125,13 +182,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 24),
 
-              // ── Transaction Type Buttons ─────────────────────────────
               Text(
                 'লেনদেনের ধরন',
                 style: GoogleFonts.notoSansBengali(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppTheme.textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -162,18 +218,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 24),
 
-              // ── Amount ───────────────────────────────────────────────
               Text(
                 Strings.amount,
                 style: GoogleFonts.notoSansBengali(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black54,
+                  color: AppTheme.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _amountController,
+                onChanged: (_) => setState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(
                     decimal: true),
                 inputFormatters: [
@@ -188,13 +244,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   hintText: '০',
                   hintStyle: GoogleFonts.notoSansBengali(
                     fontSize: 24,
-                    color: Colors.black26,
+                    color: AppTheme.textSecondary,
                   ),
                   prefixText: '৳  ',
                   prefixStyle: GoogleFonts.notoSansBengali(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black54,
+                    color: AppTheme.textSecondary,
                   ),
                 ),
                 validator: (v) {
@@ -211,7 +267,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 20),
 
-              // ── Note ─────────────────────────────────────────────────
               TextFormField(
                 controller: _noteController,
                 textCapitalization: TextCapitalization.sentences,
@@ -223,7 +278,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
               const SizedBox(height: 20),
 
-              // ── Date Picker ─────────────────────────────────────────
               GestureDetector(
                 onTap: _pickDate,
                 child: Container(
@@ -231,7 +285,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE0E0E0)),
+                    border: Border.all(color: AppTheme.border),
                   ),
                   child: Row(
                     children: [
@@ -240,11 +294,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       const SizedBox(width: 12),
                       Text(
                         '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                        style:
-                            GoogleFonts.notoSansBengali(fontSize: 15),
+                        style: GoogleFonts.notoSansBengali(
+                          fontSize: 15,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
                       const Spacer(),
-                      const Icon(Icons.edit, color: Colors.black26, size: 18),
+                      const Icon(Icons.edit, color: AppTheme.textSecondary, size: 18),
                     ],
                   ),
                 ),
@@ -306,12 +362,12 @@ class _TypeButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected ? color : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          color: selected ? color : AppTheme.card,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? color : const Color(0xFFE0E0E0),
+            color: selected ? color : AppTheme.border,
             width: selected ? 2 : 1,
           ),
           boxShadow: selected
@@ -322,7 +378,13 @@ class _TypeButton extends StatelessWidget {
                     offset: const Offset(0, 4),
                   )
                 ]
-              : null,
+              : const [
+                  BoxShadow(
+                    color: AppTheme.shadow,
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
         ),
         child: Column(
           children: [

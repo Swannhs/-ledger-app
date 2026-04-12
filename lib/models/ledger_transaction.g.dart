@@ -23,13 +23,14 @@ class LedgerTransactionAdapter extends TypeAdapter<LedgerTransaction> {
       isGiven: fields[3] as bool,
       date: fields[4] as DateTime,
       note: fields[5] as String?,
+      partyType: fields[6] as LedgerPartyType? ?? LedgerPartyType.customer,
     );
   }
 
   @override
   void write(BinaryWriter writer, LedgerTransaction obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -41,7 +42,9 @@ class LedgerTransactionAdapter extends TypeAdapter<LedgerTransaction> {
       ..writeByte(4)
       ..write(obj.date)
       ..writeByte(5)
-      ..write(obj.note);
+      ..write(obj.note)
+      ..writeByte(6)
+      ..write(obj.partyType);
   }
 
   @override

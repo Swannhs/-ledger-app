@@ -25,32 +25,37 @@ class TransactionTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 2,
+            color: AppTheme.shadow,
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: ListTile(
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: CircleAvatar(
-          radius: 20,
-          backgroundColor: color.withValues(alpha: 0.12),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+          ),
           child: Icon(icon, color: color, size: 18),
         ),
         title: Row(
           children: [
             Container(
               padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 label,
@@ -71,7 +76,7 @@ class TransactionTile extends StatelessWidget {
               formatDateTimeShort(transaction.date),
               style: GoogleFonts.notoSansBengali(
                 fontSize: 12,
-                color: Colors.black38,
+                color: AppTheme.textSecondary,
               ),
             ),
             if (transaction.note != null) ...[
@@ -80,7 +85,7 @@ class TransactionTile extends StatelessWidget {
                 transaction.note!,
                 style: GoogleFonts.notoSansBengali(
                   fontSize: 13,
-                  color: Colors.black54,
+                  color: AppTheme.textPrimary,
                 ),
               ),
             ],
@@ -93,8 +98,8 @@ class TransactionTile extends StatelessWidget {
             Text(
               formatTaka(transaction.amount),
               style: GoogleFonts.notoSansBengali(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
@@ -104,7 +109,7 @@ class TransactionTile extends StatelessWidget {
                 child: const Icon(
                   Icons.delete_outline,
                   size: 18,
-                  color: Colors.black26,
+                  color: AppTheme.textSecondary,
                 ),
               ),
           ],

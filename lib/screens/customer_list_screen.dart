@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/customer_provider.dart';
+import '../utils/app_theme.dart';
 import '../utils/constants.dart';
+import '../utils/formatters.dart';
 import '../widgets/customer_card.dart';
 import '../widgets/empty_state.dart';
 
@@ -30,9 +32,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
       body: Column(
         children: [
-          // Search bar
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Consumer<CustomerProvider>(
+              builder: (context, provider, _) {
+                return _ListHeaderCard(
+                  totalCustomers: provider.allCustomers.length,
+                  totalReceivable: provider.totalReceivable,
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
               controller: _searchController,
               onChanged: (q) =>
@@ -129,7 +141,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   );
                 }
                 return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 80),
+                  padding: const EdgeInsets.only(bottom: 88, top: 4),
                   itemCount: customers.length,
                   itemBuilder: (ctx, i) {
                     final c = customers[i];
@@ -139,8 +151,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         context,
                         '/customer-detail',
                         arguments: c.id,
-                      ).then((_) =>
-                          context.read<CustomerProvider>().loadCustomers()),
+                      ).then((_) {
+                        if (!context.mounted) return;
+                        context.read<CustomerProvider>().loadCustomers();
+                      }),
                     );
                   },
                 );
@@ -151,9 +165,84 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.pushNamed(context, '/add-customer')
-            .then((_) => context.read<CustomerProvider>().loadCustomers()),
+            .then((_) {
+          if (!context.mounted) return;
+          context.read<CustomerProvider>().loadCustomers();
+        }),
         icon: const Icon(Icons.person_add),
         label: const Text(Strings.addCustomer),
+      ),
+    );
+  }
+}
+
+class _ListHeaderCard extends StatelessWidget {
+  final int totalCustomers;
+  final double totalReceivable;
+
+  const _ListHeaderCard({
+    required this.totalCustomers,
+    required this.totalReceivable,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: AppTheme.primaryDark,
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'সব কাস্টমার',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$totalCustomers জন',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white70,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'মোট পাবো',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white70,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  formatTaka(totalReceivable),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -178,6 +267,7 @@ class _FilterChip extends StatelessWidget {
         label: Text(label),
         selected: selected,
         onSelected: (_) => onTap(),
+        showCheckmark: false,
       ),
     );
   }

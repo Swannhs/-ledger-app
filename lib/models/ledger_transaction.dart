@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'ledger_party_type.dart';
 
 part 'ledger_transaction.g.dart';
 
@@ -24,6 +25,9 @@ class LedgerTransaction extends HiveObject {
   @HiveField(5)
   String? note;
 
+  @HiveField(6)
+  late LedgerPartyType partyType;
+
   LedgerTransaction({
     required this.id,
     required this.customerId,
@@ -31,5 +35,6 @@ class LedgerTransaction extends HiveObject {
     required this.isGiven,
     required this.date,
     this.note,
+    this.partyType = LedgerPartyType.customer,
   });
 }

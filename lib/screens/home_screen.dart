@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/customer.dart';
+import '../models/ledger_party_type.dart';
 import '../providers/customer_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../utils/app_theme.dart';
@@ -49,10 +50,19 @@ class HomeTab extends StatelessWidget {
               custProv.loadCustomers();
             },
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 80, top: 8),
+              padding: const EdgeInsets.only(bottom: 88, top: 8),
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: _HeroBalanceCard(
+                    customerCount: custProv.allCustomers.length,
+                    todayGiven: todayGiven,
+                    todayReceived: todayReceived,
+                    netBalance: custProv.netBalance,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                   child: Row(
                     children: [
                       Expanded(
@@ -76,59 +86,40 @@ class HomeTab extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'আজকের হিসাব',
-                            style: GoogleFonts.notoSansBengali(
-                              fontSize: 14,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${Strings.givenLabel}: ${formatTaka(todayGiven)}   •   ${Strings.receivedLabel}: ${formatTaka(todayReceived)}',
-                            style: GoogleFonts.notoSansBengali(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${Strings.netBalance}: ${formatTaka(custProv.netBalance)}',
-                            style: GoogleFonts.notoSansBengali(
-                              fontSize: 13,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text(
+                    'দ্রুত কাজ',
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                   child: Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: _QuickActionCard(
                           onPressed: () => Navigator.pushNamed(context, '/add-customer'),
-                          icon: const Icon(Icons.person_add_alt_1_outlined),
-                          label: const Text('গ্রাহক যোগ'),
+                          icon: Icons.person_add_alt_1_outlined,
+                          title: 'গ্রাহক যোগ',
+                          subtitle: 'নতুন হিসাব খুলুন',
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: _QuickActionCard(
                           onPressed: () => Navigator.pushNamed(context, '/customers'),
-                          icon: const Icon(Icons.people_alt_outlined),
-                          label: const Text('গ্রাহক তালিকা'),
+                          icon: Icons.people_alt_outlined,
+                          title: 'গ্রাহক তালিকা',
+                          subtitle: 'বাকি দেখুন',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _QuickActionCard(
+                          onPressed: () => Navigator.pushNamed(context, '/suppliers'),
+                          icon: Icons.storefront_outlined,
+                          title: 'সাপ্লায়ার',
+                          subtitle: 'দেনা দেখুন',
                         ),
                       ),
                     ],
@@ -138,9 +129,22 @@ class HomeTab extends StatelessWidget {
                 if (topDueCustomers.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-                    child: Text(
-                      'সবচেয়ে বেশি বাকি',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    child: Row(
+                      children: [
+                        Text(
+                          'সবচেয়ে বেশি বাকি',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${topDueCustomers.length} জন',
+                          style: GoogleFonts.notoSansBengali(
+                            color: AppTheme.textSecondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   ...topDueCustomers.take(3).map(
@@ -183,26 +187,294 @@ class _DueCustomerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: AppTheme.primaryLight,
-        foregroundColor: Colors.black87,
-        child: Text(customer.name[0].toUpperCase()),
-      ),
-      title: Text(customer.name),
-      subtitle: Text(formatTaka(customer.balance)),
-      trailing: OutlinedButton(
-        onPressed: () => Navigator.pushNamed(
-          context,
-          '/add-transaction',
-          arguments: {'customerId': customer.id, 'isGiven': false},
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.primaryLight,
+          foregroundColor: AppTheme.primaryDark,
+          child: Text(customer.name[0].toUpperCase()),
         ),
-        child: const Text('পেলাম'),
+        title: Text(customer.name),
+        subtitle: Text(
+          'বাকি ${formatTaka(customer.balance)}',
+          style: GoogleFonts.notoSansBengali(
+            color: AppTheme.textSecondary,
+          ),
+        ),
+        trailing: FilledButton.tonal(
+          onPressed: () => Navigator.pushNamed(
+            context,
+            '/add-transaction',
+            arguments: {
+              'partyId': customer.id,
+              'partyType': LedgerPartyType.customer,
+              'isGiven': false,
+            },
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.primaryLight,
+            foregroundColor: AppTheme.primaryDark,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: const Text('পেলাম'),
+        ),
+        onTap: () => Navigator.pushNamed(
+          context,
+          '/customer-detail',
+          arguments: customer.id,
+        ),
       ),
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/customer-detail',
-        arguments: customer.id,
+    );
+  }
+}
+
+class _HeroBalanceCard extends StatelessWidget {
+  final int customerCount;
+  final double todayGiven;
+  final double todayReceived;
+  final double netBalance;
+
+  const _HeroBalanceCard({
+    required this.customerCount,
+    required this.todayGiven,
+    required this.todayReceived,
+    required this.netBalance,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.primaryDark, AppTheme.primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              'আজকের সারাংশ',
+              style: GoogleFonts.notoSansBengali(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'মোট ব্যালেন্স',
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white70,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            formatTaka(netBalance),
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white,
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            Strings.netBalance,
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 18),
+          _HeroPill(
+            icon: Icons.people_alt_outlined,
+            label: '$customerCount জন গ্রাহক',
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _HeroMetric(
+                  label: Strings.givenLabel,
+                  amount: todayGiven,
+                  color: AppTheme.danger,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _HeroMetric(
+                  label: Strings.receivedLabel,
+                  amount: todayReceived,
+                  color: AppTheme.given,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroMetric extends StatelessWidget {
+  final String label;
+  final double amount;
+  final Color color;
+
+  const _HeroMetric({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: GoogleFonts.notoSansBengali(
+                  color: Colors.white70,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            formatTaka(amount),
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _HeroPill({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 16),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _QuickActionCard({
+    required this.onPressed,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryLight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: AppTheme.primaryDark, size: 20),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: GoogleFonts.notoSansBengali(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: GoogleFonts.notoSansBengali(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

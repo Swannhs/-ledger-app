@@ -79,58 +79,72 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Illustration ──────────────────────────────────────────
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_add,
-                    size: 60,
-                    color: AppTheme.primary,
-                  ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppTheme.card,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryLight,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        _isEditMode ? Icons.edit_outlined : Icons.person_add_alt_1,
+                        color: AppTheme.primaryDark,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      _isEditMode ? 'গ্রাহকের তথ্য আপডেট করুন' : 'নতুন গ্রাহক যোগ করুন',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'নাম এবং ফোন নম্বর দিলেই হিসাব শুরু করা যাবে',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                      style: GoogleFonts.notoSansBengali(fontSize: 16),
+                      decoration: const InputDecoration(
+                        labelText: Strings.customerName,
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return Strings.enterValidName;
+                        }
+                        if (v.trim().length < 2) return Strings.enterValidName;
+                        return null;
+                      },
+                      autofocus: true,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: GoogleFonts.notoSansBengali(fontSize: 16),
+                      decoration: const InputDecoration(
+                        labelText: Strings.phoneNumber,
+                        prefixIcon: Icon(Icons.phone_outlined),
+                        hintText: '01XXXXXXXXX',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 28),
-
-              // ── Name Field ────────────────────────────────────────────
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                style: GoogleFonts.notoSansBengali(fontSize: 16),
-                decoration: const InputDecoration(
-                  labelText: Strings.customerName,
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) {
-                    return Strings.enterValidName;
-                  }
-                  if (v.trim().length < 2) return Strings.enterValidName;
-                  return null;
-                },
-                autofocus: true,
-              ),
-              const SizedBox(height: 16),
-
-              // ── Phone Field ───────────────────────────────────────────
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                style: GoogleFonts.notoSansBengali(fontSize: 16),
-                decoration: const InputDecoration(
-                  labelText: Strings.phoneNumber,
-                  prefixIcon: Icon(Icons.phone_outlined),
-                  hintText: '01XXXXXXXXX',
-                ),
-              ),
-              const SizedBox(height: 36),
-
-              // ── Save Button ───────────────────────────────────────────
+              const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _isSaving ? null : _save,
                 child: _isSaving
@@ -142,7 +156,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                           strokeWidth: 2.5,
                         ),
                       )
-                      : Text(_isEditMode ? 'আপডেট করুন' : Strings.save),
+                    : Text(_isEditMode ? 'আপডেট করুন' : Strings.save),
               ),
             ],
           ),

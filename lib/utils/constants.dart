@@ -9,7 +9,9 @@ class Strings {
   // Bottom nav
   static const navHome = 'হোম';
   static const navCustomers = 'গ্রাহক';
+  static const navSuppliers = 'সাপ্লায়ার';
   static const navReports = 'রিপোর্ট';
+  static const navSettings = 'সেটিংস';
 
   // Dashboard
   static const totalReceivable = 'মোট পাবো';
@@ -36,6 +38,18 @@ class Strings {
   static const call = 'কল';
   static const sms = 'মেসেজ';
 
+  // Supplier
+  static const suppliers = 'সাপ্লায়ারসমূহ';
+  static const addSupplier = 'সাপ্লায়ার যোগ করুন';
+  static const supplierName = 'সাপ্লায়ারের নাম';
+  static const noSuppliers = 'কোনো সাপ্লায়ার নেই';
+  static const addFirstSupplier = 'প্রথম সাপ্লায়ার যোগ করুন';
+  static const searchSuppliers = 'সাপ্লায়ার খুঁজুন...';
+  static const deleteSupplier = 'সাপ্লায়ার মুছুন';
+  static const editSupplier = 'সাপ্লায়ার সম্পাদনা';
+  static const deleteSupplierConfirm =
+      'এই সাপ্লায়ার এবং তার সব লেনদেন মুছে ফেলা হবে। আপনি কি নিশ্চিত?';
+
   // Transactions
   static const givenLabel = 'দিলাম';  // We gave → customer owes
   static const receivedLabel = 'পেলাম'; // We received
@@ -51,6 +65,11 @@ class Strings {
   static const allTransactions = 'সব';
   static const onlyGiven = 'শুধু দিলাম';
   static const onlyReceived = 'শুধু পেলাম';
+  static const transactionSummary = 'লেনদেন সারাংশ';
+  static const shareReminder = 'রিমাইন্ডার শেয়ার করুন';
+  static const copyMessage = 'বার্তা কপি করুন';
+  static const shareNow = 'এখন শেয়ার করুন';
+  static const copied = 'কপি হয়েছে';
 
   // Ledger / Detail
   static const ledger = 'হিসাব';
@@ -67,6 +86,19 @@ class Strings {
   static const last7Days = 'গত ৭ দিন';
   static const last30Days = 'গত ৩০ দিন';
   static const allTime = 'সর্বকালীন';
+
+  // Settings / Sync
+  static const settings = 'সেটিংস';
+  static const language = 'ভাষা';
+  static const about = 'অ্যাপ সম্পর্কে';
+  static const support = 'সাপোর্ট';
+  static const syncStatus = 'সিঙ্ক স্ট্যাটাস';
+  static const backupStatus = 'ব্যাকআপ অবস্থা';
+  static const account = 'অ্যাকাউন্ট';
+  static const syncComingSoon = 'ক্লাউড সিঙ্ক শীঘ্রই আসছে';
+  static const localDataOnly = 'এখন ডেটা শুধু এই ডিভাইসেই সংরক্ষিত';
+  static const bangla = 'বাংলা';
+  static const english = 'English';
 
   // Filters/Sort
   static const filterAll = 'সব';

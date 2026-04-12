@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:fl_chart/fl_chart.dart';
+import '../models/ledger_party_type.dart';
 import '../providers/customer_provider.dart';
+import '../providers/supplier_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
@@ -69,8 +70,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         title: const Text(Strings.reports),
         automaticallyImplyLeading: false,
       ),
-      body: Consumer2<CustomerProvider, TransactionProvider>(
-        builder: (context, custProv, txProv, _) {
+      body: Consumer3<CustomerProvider, SupplierProvider, TransactionProvider>(
+        builder: (context, custProv, supplierProv, txProv, _) {
           final txs =
               txProv.getTransactionsBetween(range.start, range.end);
           final given = txs
@@ -80,10 +81,46 @@ class _ReportsScreenState extends State<ReportsScreen> {
               .where((t) => !t.isGiven)
               .fold(0.0, (s, t) => s + t.amount);
 
+          final topParties = [
+            ...custProv.allCustomers
+                .where((c) => c.balance > 0)
+                .map((c) => (name: c.name, phone: c.phone, balance: c.balance, id: c.id, type: LedgerPartyType.customer)),
+            ...supplierProv.allSuppliers
+                .where((s) => s.balance > 0)
+                .map((s) => (name: s.name, phone: s.phone, balance: s.balance, id: s.id, type: LedgerPartyType.supplier)),
+          ]..sort((a, b) => b.balance.compareTo(a.balance));
+
           return ListView(
             padding: const EdgeInsets.only(bottom: 40),
             children: [
-              // ── Date Range Selector ────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryDark,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'রিপোর্ট সারাংশ',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'লেনদেন, বাকি এবং সংগ্রহ এক নজরে দেখুন',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Colors.white70,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: SingleChildScrollView(
@@ -101,12 +138,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   ),
                                 ),
                                 selected: _range == r,
-                                selectedColor: AppTheme.primary,
-                                labelStyle: TextStyle(
-                                  color: _range == r
-                                      ? Colors.white
-                                      : Colors.black54,
-                                ),
                                 onSelected: (_) =>
                                     setState(() => _range = r),
                               ),
@@ -116,7 +147,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
 
-              // ── Summary Cards ──────────────────────────────────────────
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Row(
@@ -142,7 +172,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
 
-              // ── Overall Balance Cards ──────────────────────────────────
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Row(
@@ -168,7 +197,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
               ),
 
-              // ── Pie Chart ─────────────────────────────────────────────
               if (given > 0 || received > 0) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -177,58 +205,33 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                SizedBox(
-                  height: 200,
-                  child: PieChart(
-                    PieChartData(
-                      sections: [
-                        PieChartSectionData(
-                          value: given,
-                          color: AppTheme.given,
-                          title: formatTaka(given),
-                          titleStyle: GoogleFonts.notoSansBengali(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                          radius: 80,
-                        ),
-                        PieChartSectionData(
-                          value: received,
-                          color: AppTheme.received,
-                          title: formatTaka(received),
-                          titleStyle: GoogleFonts.notoSansBengali(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                          radius: 80,
-                        ),
-                      ],
-                      centerSpaceRadius: 0,
-                      sectionsSpace: 2,
-                    ),
-                  ),
-                ),
-                // Legend
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _Legend(
-                          color: AppTheme.given,
-                          label: Strings.givenLabel),
-                      const SizedBox(width: 24),
-                      _Legend(
-                          color: AppTheme.received,
-                          label: Strings.receivedLabel),
-                    ],
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        children: [
+                          _ReportBar(
+                            label: Strings.givenLabel,
+                            amount: given,
+                            total: given + received,
+                            color: AppTheme.given,
+                          ),
+                          const SizedBox(height: 16),
+                          _ReportBar(
+                            label: Strings.receivedLabel,
+                            amount: received,
+                            total: given + received,
+                            color: AppTheme.received,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
 
-              // ── Top Customers by Balance ───────────────────────────────
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
                 child: Text(
@@ -236,32 +239,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              ...(custProv.customers
-                      .where((c) => c.balance > 0)
-                      .toList()
-                    ..sort((a, b) => b.balance.compareTo(a.balance)))
+              ...topParties
                   .take(5)
                   .map<Widget>(
-                    (c) => ListTile(
+                    (p) => ListTile(
                       leading: CircleAvatar(
                         backgroundColor:
                             AppTheme.primary.withValues(alpha: 0.1),
                         child: Text(
-                          c.name[0].toUpperCase(),
+                          p.name[0].toUpperCase(),
                           style: GoogleFonts.notoSansBengali(
                             fontWeight: FontWeight.bold,
                             color: AppTheme.primaryDark,
                           ),
                         ),
                       ),
-                      title: Text(c.name,
+                      title: Text(p.name,
                           style: GoogleFonts.notoSansBengali(
                               fontWeight: FontWeight.w600)),
-                      subtitle: Text(c.phone ?? '',
+                      subtitle: Text(p.phone ?? '',
                           style:
                               GoogleFonts.notoSansBengali(fontSize: 13)),
                       trailing: Text(
-                        formatTaka(c.balance),
+                        formatTaka(p.balance),
                         style: GoogleFonts.notoSansBengali(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -270,8 +270,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                       onTap: () => Navigator.pushNamed(
                         context,
-                        '/customer-detail',
-                        arguments: c.id,
+                        p.type == LedgerPartyType.customer
+                            ? '/customer-detail'
+                            : '/supplier-detail',
+                        arguments: p.id,
                       ),
                     ),
                   ),
@@ -283,24 +285,57 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 }
 
-class _Legend extends StatelessWidget {
-  final Color color;
+class _ReportBar extends StatelessWidget {
   final String label;
-  const _Legend({required this.color, required this.label});
+  final double amount;
+  final double total;
+  final Color color;
+
+  const _ReportBar({
+    required this.label,
+    required this.amount,
+    required this.total,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final ratio = total == 0 ? 0.0 : amount / total;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        Row(
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.notoSansBengali(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              formatTaka(amount),
+              style: GoogleFonts.notoSansBengali(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        Text(label,
-            style: GoogleFonts.notoSansBengali(
-                fontSize: 13, color: Colors.black54)),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            minHeight: 10,
+            value: ratio.clamp(0, 1),
+            backgroundColor: AppTheme.primaryLight,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
       ],
     );
   }

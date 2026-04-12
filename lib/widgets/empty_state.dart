@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../utils/app_theme.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -24,12 +25,12 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(26),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
+                color: AppTheme.primaryLight,
+                borderRadius: BorderRadius.circular(28),
               ),
-              child: Icon(icon, size: 56, color: Colors.teal.shade300),
+              child: Icon(icon, size: 52, color: AppTheme.primaryDark),
             ),
             const SizedBox(height: 20),
             Text(
@@ -38,7 +39,7 @@ class EmptyState extends StatelessWidget {
               style: GoogleFonts.notoSansBengali(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.black54,
+                color: AppTheme.textPrimary,
               ),
             ),
             if (subtitle != null) ...[
@@ -48,7 +49,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.notoSansBengali(
                   fontSize: 14,
-                  color: Colors.black38,
+                  color: AppTheme.textSecondary,
                 ),
               ),
             ],

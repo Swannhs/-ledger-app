@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/ledger_party_type.dart';
 import '../providers/customer_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../utils/app_theme.dart';
@@ -26,7 +27,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TransactionProvider>().loadForCustomer(widget.customerId);
+      if (!mounted) return;
+      context
+          .read<TransactionProvider>()
+          .loadForParty(widget.customerId, LedgerPartyType.customer);
     });
   }
 
@@ -83,7 +87,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (confirmed == true && context.mounted) {
       await context
           .read<TransactionProvider>()
-          .deleteTransaction(txId, widget.customerId);
+          .deleteTransaction(
+            txId,
+            widget.customerId,
+            LedgerPartyType.customer,
+          );
       if (context.mounted) {
         context.read<CustomerProvider>().loadCustomers();
       }
@@ -113,14 +121,17 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (confirmed != true || !context.mounted) return;
 
     await context.read<TransactionProvider>().addTransaction(
-          customerId: widget.customerId,
+          partyId: widget.customerId,
+          partyType: LedgerPartyType.customer,
           amount: balance.abs(),
           isGiven: balance < 0,
           note: 'সমন্বয়',
         );
     if (context.mounted) {
       context.read<CustomerProvider>().loadCustomers();
-      context.read<TransactionProvider>().loadForCustomer(widget.customerId);
+      context
+          .read<TransactionProvider>()
+          .loadForParty(widget.customerId, LedgerPartyType.customer);
     }
   }
 
@@ -130,7 +141,13 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         context.watch<CustomerProvider>().getCustomer(widget.customerId);
 
     if (customer == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: EmptyState(
+          icon: Icons.person_off_outlined,
+          title: 'গ্রাহক পাওয়া যায়নি',
+          subtitle: 'এই হিসাবটি হয়তো মুছে ফেলা হয়েছে',
+        ),
+      );
     }
 
     final balance = customer.balance;
@@ -142,18 +159,39 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         : isPositive
             ? '${customer.name} আপনার কাছে বাকি আছেন'
             : 'আপনি ${customer.name}-এর কাছে বাকি আছেন';
+    final balanceTone = isZero
+        ? Colors.white
+        : isPositive
+            ? const Color(0xFFFFF3DC)
+            : const Color(0xFFFFE1D9);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(customer.name),
         actions: [
           IconButton(
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => Navigator.pushNamed(
+              context,
+              '/share-summary',
+              arguments: {
+                'partyName': customer.name,
+                'balance': customer.balance,
+                'partyType': LedgerPartyType.customer,
+              },
+            ),
+            tooltip: Strings.shareReminder,
+          ),
+          IconButton(
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.pushNamed(
               context,
               '/edit-customer',
               arguments: customer.id,
-            ).then((_) => context.read<CustomerProvider>().loadCustomers()),
+            ).then((_) {
+              if (!context.mounted) return;
+              context.read<CustomerProvider>().loadCustomers();
+            }),
             tooltip: Strings.editCustomer,
           ),
           IconButton(
@@ -165,94 +203,56 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       ),
       body: Column(
         children: [
-          // ── Balance Header ──────────────────────────────────────────────
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            color: Colors.white,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (customer.phone != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.phone_outlined,
-                            color: Colors.black45, size: 16),
-                        const SizedBox(width: 6),
-                        Text(
-                          customer.phone!,
-                          style: GoogleFonts.notoSansBengali(
-                              color: Colors.black54, fontSize: 14),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: () async {
-                            await Clipboard.setData(
-                              ClipboardData(text: customer.phone!),
-                            );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('নম্বর কপি হয়েছে')),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.call_outlined, size: 16),
-                          label: const Text('কপি'),
-                        ),
-                      ],
-                    ),
-                  ),
-                Text(
-                  formatTaka(balance),
-                  style: GoogleFonts.notoSansBengali(
-                    color: Colors.black87,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  balanceLabel,
-                  style: GoogleFonts.notoSansBengali(
-                    color: Colors.black54,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (!isZero)
-                  OutlinedButton.icon(
-                    onPressed: () => _settleUp(context, balance),
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text(Strings.settleUp),
-                  ),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: _BalanceHeaderCard(
+              customerName: customer.name,
+              phone: customer.phone,
+              balance: balance,
+              balanceLabel: balanceLabel,
+              balanceTone: balanceTone,
+              isZero: isZero,
+              onCopyPhone: customer.phone == null
+                  ? null
+                  : () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: customer.phone!),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('নম্বর কপি হয়েছে')),
+                        );
+                      }
+                    },
+              onSettleUp: !isZero ? () => _settleUp(context, balance) : null,
             ),
           ),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                ChoiceChip(
-                  label: const Text(Strings.allTransactions),
-                  selected: _txTypeFilter == null,
-                  onSelected: (_) => setState(() => _txTypeFilter = null),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text(Strings.onlyGiven),
-                  selected: _txTypeFilter == true,
-                  onSelected: (_) => setState(() => _txTypeFilter = true),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text(Strings.onlyReceived),
-                  selected: _txTypeFilter == false,
-                  onSelected: (_) => setState(() => _txTypeFilter = false),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text(Strings.allTransactions),
+                    selected: _txTypeFilter == null,
+                    onSelected: (_) => setState(() => _txTypeFilter = null),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text(Strings.onlyGiven),
+                    selected: _txTypeFilter == true,
+                    onSelected: (_) => setState(() => _txTypeFilter = true),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text(Strings.onlyReceived),
+                    selected: _txTypeFilter == false,
+                    onSelected: (_) => setState(() => _txTypeFilter = false),
+                  ),
+                ],
+              ),
             ),
           ),
 
@@ -294,9 +294,16 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             onPressed: () => Navigator.pushNamed(
               context,
               '/add-transaction',
-              arguments: {'customerId': customer.id, 'isGiven': true},
+              arguments: {
+                'partyId': customer.id,
+                'partyType': LedgerPartyType.customer,
+                'isGiven': true,
+              },
             ).then((_) {
-              context.read<TransactionProvider>().loadForCustomer(customer.id);
+              if (!context.mounted) return;
+              context
+                  .read<TransactionProvider>()
+                  .loadForParty(customer.id, LedgerPartyType.customer);
               context.read<CustomerProvider>().loadCustomers();
             }),
             backgroundColor: AppTheme.given,
@@ -309,14 +316,143 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             onPressed: () => Navigator.pushNamed(
               context,
               '/add-transaction',
-              arguments: {'customerId': customer.id, 'isGiven': false},
+              arguments: {
+                'partyId': customer.id,
+                'partyType': LedgerPartyType.customer,
+                'isGiven': false,
+              },
             ).then((_) {
-              context.read<TransactionProvider>().loadForCustomer(customer.id);
+              if (!context.mounted) return;
+              context
+                  .read<TransactionProvider>()
+                  .loadForParty(customer.id, LedgerPartyType.customer);
               context.read<CustomerProvider>().loadCustomers();
             }),
             backgroundColor: AppTheme.received,
             icon: const Icon(Icons.arrow_downward),
             label: const Text(Strings.receivedLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceHeaderCard extends StatelessWidget {
+  final String customerName;
+  final String? phone;
+  final double balance;
+  final String balanceLabel;
+  final Color balanceTone;
+  final bool isZero;
+  final Future<void> Function()? onCopyPhone;
+  final VoidCallback? onSettleUp;
+
+  const _BalanceHeaderCard({
+    required this.customerName,
+    required this.phone,
+    required this.balance,
+    required this.balanceLabel,
+    required this.balanceTone,
+    required this.isZero,
+    required this.onCopyPhone,
+    required this.onSettleUp,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.primaryDark, AppTheme.primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            customerName,
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (phone != null)
+            Row(
+              children: [
+                const Icon(Icons.phone_outlined, color: Colors.white70, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    phone!,
+                    style: GoogleFonts.notoSansBengali(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onCopyPhone,
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  icon: const Icon(Icons.copy_outlined, size: 16),
+                  label: const Text('কপি'),
+                ),
+              ],
+            ),
+          if (phone != null) const SizedBox(height: 10),
+          Text(
+            formatTaka(balance),
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white,
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            balanceLabel,
+            style: GoogleFonts.notoSansBengali(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: balanceTone.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  isZero ? 'শোধ হয়েছে' : 'বর্তমান বাকি',
+                  style: GoogleFonts.notoSansBengali(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (!isZero)
+                OutlinedButton.icon(
+                  onPressed: onSettleUp,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white24),
+                  ),
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text(Strings.settleUp),
+                ),
+            ],
           ),
         ],
       ),
